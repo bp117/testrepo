@@ -124,19 +124,19 @@ I went through the proposed Knowledge MCP ingestion and consumption architecture
 
 I would like us to consider a few broader architectural aspects before we converge on the target design, especially given our direction towards an AI-native SDLC and an autonomous software factory.
 
-**1. Convergence of engineering intelligence capabilities**
+1. Convergence of engineering intelligence capabilities
 
 There appears to be an overlap between the Portfolio Kit and Knowledge MCP in terms of application-level code and dependency discovery. Rather than maintaining separate extraction mechanisms and generated meta repositories, can we establish a common engineering intelligence extraction capability and use an APP ID-centric Knowledge Graph as the continuously refreshed representation?
 
 Hierarchical JSON can still be generated as an on-demand projection where required.
 
-**2. Centralized ingestion with federated knowledge ownership**
+2. Centralized ingestion with federated knowledge ownership
 
 Can we make application onboarding and knowledge refresh largely transparent to engineering teams? Ideally, repository discovery should happen through the enterprise application inventory, with incremental ingestion triggered by Git events and supported by mandatory reconciliation.
 
 The platform infrastructure should be centrally managed, while domain knowledge ownership should be federated across Claims, Employee Benefits, Small Business, Middle and Large Business, and Global Specialty.
 
-**3. Beyond structural code intelligence**
+3. Beyond structural code intelligence
 
 While AST-based extraction provides a good foundation, we should consider compiler-based semantic indexing, control-flow analysis, data-flow analysis and framework-aware dependency resolution to improve accuracy.
 
@@ -144,12 +144,59 @@ More importantly, a significant amount of business knowledge resides within appl
 
 We should explicitly distinguish observed implementation behavior from approved business intent.
 
-**4. Enterprise ontology and portable knowledge representation**
+4. Enterprise ontology and portable knowledge representation
 
 I would propose introducing a common enterprise engineering ontology with federated business-domain extensions. This would provide consistent semantics across application IDs, business capabilities, architecture decisions, code, dependencies and tests.
 
 We could also evaluate Open Knowledge Format (OKF) for representing curated semantic knowledge, ensuring that organizational knowledge remains portable and is not tightly coupled to the underlying database.
 
-**5. From knowledge retrieval to context engineering**
+5. From knowledge retrieval to context engineering
 
-The prop
+The proposed MCP tools provide useful retrieval primitives. However, we should consider whether agents need to perform multiple discovery and retrieval operations to assemble their own context.
+
+A task-aware Context Compiler could provide curated, authorized and token-budgeted context based on the engineering task, whether it is feature development, modernization, security remediation or regression testing.
+
+This could improve context relevance, reduce query amplification and optimize token economics.
+
+6. Security and trust by design
+
+I have concerns around making per-user authorization optional in the first release, particularly given the possibility of indirect information leakage through graph relationships, search results, caches and derived summaries.
+
+We should also explicitly address context poisoning originating from code comments, README files, documentation, inferred relationships and agent feedback.
+
+I would recommend introducing a Knowledge Admission Controller, mandatory authorization-aware retrieval, knowledge authority classification, provenance validation and isolated memory with governed promotion of validated learnings.
+
+7. Freshness, consistency and reproducibility
+
+Default-branch indexing alone may not provide accurate context for agents working on active feature branches. We should consider canonical graph generations with lightweight branch or workspace overlays.
+
+Every context response should ideally carry a manifest indicating the relevant source revisions, ontology version, graph generation, extraction coverage and freshness status. This would help agents understand whether the context is reliable enough for the task being performed.
+
+8. Technology selection and cost justification
+
+Spanner is a promising candidate, particularly given its multi-model capabilities. However, I would like us to validate the decision through representative workload benchmarks, including graph cardinality, traversal complexity, concurrent agent consumption, ingestion throughput, operational effort and total cost of ownership.
+
+We should also minimize unnecessary storage of intermediate analysis artifacts and avoid tightly coupling the context-serving interfaces to database-specific functionality.
+
+9. Verification engineering and measurable outcomes
+
+Ultimately, the success of this capability should not be measured only by the number of repositories indexed, graph entities created or MCP calls made.
+
+We should demonstrate measurable improvements in feature delivery, first-pass acceptance, business-rule compliance, regression effectiveness, reduction in hallucinated code, developer interventions and overall token economics.
+
+I would also like to see how this capability integrates with independent verification engineering and the software factory, ensuring that context-driven decisions are supported by evidence and appropriate quality gates.
+
+I have put together a reference architecture capturing these considerations, with a proposed evolution towards an Engineering Intelligence & Context Fabric.
+
+The intent is not to discard the existing design, but to build on its strengths while establishing a more converged, secure, low-friction and extensible enterprise capability.
+
+It would be good to collectively review these considerations, validate them against the current implementation and agree on the architectural boundaries and phased roadmap.
+
+Thanks
+
+7. The strongest leadership-level positioning
+If you have to summarize your perspective in a leadership meeting, I would articulate it this way:
+We should not build a platform that merely tells an agent where the code is. We should build a platform that helps the agent understand what the application does, why it does it, which business rules govern it, what dependencies it has, what constraints must be respected, and how to independently verify that a change is correct.
+The objective should be to move from code intelligence to engineering intelligence, and from knowledge retrieval to governed context engineering.
+That is the fundamental differentiation I would establish for the proposed Engineering Intelligence & Context Fabric.
+The feedback is based on the architecture diagrams and Portfolio Kit details shared so far. Controls not visible in those diagrams should be treated as areas requiring clarification, rather than confirmed implementation deficiencies.
