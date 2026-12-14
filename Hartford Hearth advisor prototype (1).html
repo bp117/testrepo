@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hartford Hearth advisor prototype</title>
+<meta name="claude:search" content="A clickable concept prototype of a conversational personal insurance advisor for auto, home, renters and umbrella cover. Pick one of five scenarios, chat with the advisor, watch the agent trace, or start from anything with free text or a policy-page upload, and finish with three quote tiers named Essential, Balanced and Advanced with add-on toggles and a best-case and worst-case claim stress test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141013);--panel:light-dark(#f7f3f2,#1e181c);--line:light-dark(#e6dcdb,#3a2f35);--ink:light-dark(#1a1216,#f3ecee);--mute:light-dark(#6b5c62,#b3a3aa);/* The Hartford core palette: claret, black, fuchsia (hex values approximated; swap here) */--claret:#7f1734;--black:#111111;--fuchsia:#e0157f;--claret2:light-dark(#7f1734,#d4567a);--acc:light-dark(#c4106e,#ff5aa8);--accbg:light-dark(#fde8f2,#3a0d24);--bot:light-dark(#f5efef,#2a2126);--me:light-dark(#7f1734,#9a2346)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.08;margin:0}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:800;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:700}
+a{color:var(--acc)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--claret);color:#fff;padding-bottom:20px}
+#top h1{font-size:clamp(32px,4.6vw,52px);font-weight:800;letter-spacing:-.02em}
+#top p{max-width:68ch;margin:12px 0 0;color:#f3dfe3;font-size:17px}
+#top .note{font-size:13px;margin-top:14px;color:#e6c4cb}
+</style>
+<header id="top" class="band">
+ <div class="wrap">
+  <h1>Hearth: a personal insurance advisor you talk to</h1>
+  <p>A concept for The Hartford's personal insurance. It notices a life event, prefills what it can, explains as it goes, and ends with three quotes: Essential, Balanced and Advanced. A licensed agent can step in at any point.</p>
+  <div class="note">Concept prototype. People, data and prices are made up for illustration; nothing here is an offer of insurance.</div>
+ </div>
+</header>
+
+<style>
+#proto{background:var(--claret);padding-top:0}
+.stage{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:1080px){.stage{grid-template-columns:minmax(0,1fr) 300px}.picker{grid-column:1/-1}}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+.picker{display:flex;flex-direction:column;gap:10px}
+@media(max-width:1080px){.picker{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.picker button{flex:0 0 230px;scroll-snap-align:start}}
+.picker button{text-align:left;background:#ffffff14;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:12px 14px;min-height:44px}
+.picker button b{display:block;font-size:15px}
+.picker button span{display:block;font-size:13px;color:#f0d6db;margin-top:2px}
+.picker button[aria-pressed=true]{background:#fff;color:var(--claret);border-color:#fff}
+.picker button[aria-pressed=true] span{color:#7a4a54}
+.phone{background:var(--bg);border-radius:26px;box-shadow:0 18px 50px #0006;display:flex;flex-direction:column;height:min(760px,82vh);min-height:560px;overflow:hidden}
+.ph-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--claret);display:grid;place-items:center;flex:none}
+.ph-head b{display:block;font-size:15px}
+.ph-head small{color:var(--mute);font-size:13px}
+.ph-head .ag{margin-left:auto;background:var(--fuchsia);color:#fff;border:0;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;min-height:36px}
+#chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.ctx{font-size:13px;color:var(--mute);text-align:center;padding:4px 10px;border:1px dashed var(--line);border-radius:10px}
+.m{max-width:86%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.45;animation:pop .25s ease-out}
+.m.b{background:var(--bot);border-bottom-left-radius:6px;align-self:flex-start}
+.m.u{background:var(--me);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.m.ext{background:var(--accbg);border:1px solid var(--acc);align-self:flex-start}
+.m.ext .who{font-size:13px;font-weight:700;color:var(--acc);display:block;margin-bottom:4px}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.card{align-self:flex-start;width:min(100%,420px);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;animation:pop .25s ease-out}
+.card h4{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--claret2)}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0}
+.card dt{color:var(--mute)}.card dd{margin:0;font-weight:600}
+.card pre{margin:0;font-size:12.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace}
+.card.consent{border-color:var(--acc);background:var(--accbg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.chips span{font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.typing{align-self:flex-start;background:var(--bot);border-radius:18px;padding:12px 16px;display:flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.25}}
+#opts{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0}
+#opts button{background:var(--bg);border:1.5px solid var(--claret2);color:var(--claret2);border-radius:999px;padding:9px 14px;font-weight:600;font-size:14px;min-height:44px}
+#opts button:hover{background:var(--claret2);color:#fff}
+form#say{display:flex;gap:8px;padding:10px 16px 14px}
+#say input{flex:1;font:inherit;font-size:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:10px 16px;min-height:44px}
+#say button{background:var(--claret);color:#fff;border:0;border-radius:999px;padding:0 18px;font-weight:700;min-height:44px}
+.trace{background:#111111;color:#f2f2f2;border-radius:18px;padding:16px;max-height:min(760px,82vh);overflow-y:auto}
+@media(max-width:760px){.trace{max-height:none}}
+.trace h3{font-size:16px;color:#fff}
+.trace p.sub{font-size:13px;color:#bdbdbd;margin:4px 0 12px}
+#log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#log li{border-left:3px solid #e0157f;padding:4px 0 4px 10px;font-size:13.5px;animation:pop .25s ease-out}
+#log li b{display:block;color:#ff7dbb;font-size:13px}
+#log li.h{border-color:#ffffff}#log li.h b{color:#ffffff}
+#log li.c{border-color:#ffd166}#log li.c b{color:#ffe09a}
+</style>
+<section id="proto" class="band" aria-label="Prototype">
+ <div class="wrap stage">
+  <div class="picker" id="picker" role="group" aria-label="Choose a scenario"></div>
+  <div class="phone">
+   <div class="ph-head">
+    <div class="av"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#fff"/><path d="M12 9.2c1.3 1.4 2 2.4 2 3.4a2 2 0 0 1-4 0c0-1 .7-2 2-3.4z" fill="#e0157f"/></svg></div>
+    <div><b>Hearth</b><small id="who">Coverage advisor</small></div>
+    <button class="ag" id="agentBtn" type="button">Talk to an agent</button>
+   </div>
+   <div id="chat" aria-live="polite"></div>
+   <div id="opts"></div>
+   <input type="file" id="up" accept="image/*,.pdf" hidden><form id="say"><label for="sayIn" style="position:absolute;left:-9999px">Message Hearth</label><input id="sayIn" autocomplete="off" placeholder="Type a reply, or tap an option"><button type="submit">Send</button></form>
+  </div>
+  <aside class="trace" aria-label="Agent trace">
+   <h3>Behind the conversation</h3>
+   <p class="sub">What the orchestrator and its specialist agents did, step by step. Tool names are conceptual.</p>
+   <ul id="log"></ul>
+  </aside>
+ </div>
+</section>
+
+<style>
+.qwrap{align-self:stretch;animation:pop .3s ease-out}
+.tiers{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px}
+.tier{flex:0 0 min(78%,240px);scroll-snap-align:start;border:1.5px solid var(--line);border-radius:16px;padding:12px;background:var(--bg);display:flex;flex-direction:column;cursor:pointer;text-align:left;color:var(--ink)}
+.tier[aria-pressed=true]{border-color:var(--claret2);box-shadow:0 0 0 2px var(--claret2) inset}
+.tier .rec{align-self:flex-start;font-size:12.5px;font-weight:700;background:var(--acc);color:#fff;border-radius:999px;padding:2px 9px;margin-bottom:6px}
+.tier .tn{font-weight:800;font-size:17px}
+.tier .pr{font-size:30px;font-weight:800;line-height:1.1;margin-top:4px;color:var(--claret2)}
+.tier .pr small{font-size:14px;font-weight:600;color:var(--mute)}
+.tier .yr{font-size:13px;color:var(--mute)}
+.tier ul{list-style:none;padding:0;margin:10px 0 0;font-size:13px;display:flex;flex-direction:column;gap:5px}
+.tier li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:5px}
+.tier li span:first-child{color:var(--mute)}
+.tier li span:last-child{font-weight:700;text-align:right}
+.tier li.no span:last-child{color:var(--mute);font-weight:500}
+.why{font-size:14px;background:var(--accbg);border-radius:12px;padding:10px 12px;margin:6px 0 10px}
+.addons{border:1px solid var(--line);border-radius:14px;padding:6px 12px}
+.addons label{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;min-height:44px}
+.addons label:last-child{border:0}
+.addons input{width:20px;height:20px;accent-color:var(--claret2);flex:none}
+.addons em{font-style:normal;margin-left:auto;font-weight:700;white-space:nowrap}
+.total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:12px 0 8px;flex-wrap:wrap}
+.total b{font-size:26px;color:var(--claret2)}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap}
+.qbtns button{flex:1 1 150px;border-radius:999px;min-height:46px;font-weight:700;border:0;background:var(--claret);color:#fff}
+.qbtns button.alt{background:transparent;border:1.5px solid var(--claret2);color:var(--claret2)}
+.fine{font-size:13px;color:var(--mute);margin-top:8px}
+.st{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px}
+.st h4{margin:0;font-size:16px}
+.seg{display:flex;gap:6px;margin:10px 0}
+.seg button{flex:1;min-height:44px;border-radius:999px;border:1.5px solid var(--claret2);background:transparent;color:var(--claret2);font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--claret2);color:#fff}
+.ev{font-size:14px;margin:0 0 12px;color:var(--mute)}.ev b{color:var(--ink)}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13.5px;margin-bottom:10px}
+.row>b{font-size:14px}.row.sel>b{color:var(--claret2)}
+.bar{height:14px;border-radius:7px;background:light-dark(#d9d0d2,#4a3d43);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fuchsia)}
+.row .you{grid-column:2/-1;color:var(--mute)}.row .you b{color:var(--ink)}
+.row.sel .you b{color:var(--claret2)}
+.bk summary{cursor:pointer;font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center;color:var(--claret2)}
+.bk ul{list-style:none;padding:0;margin:0;font-size:13.5px}
+.bk li{display:flex;flex-direction:column;border-top:1px solid var(--line);padding:6px 0}
+.bk li span:last-child{color:var(--mute)}.bk li b{color:var(--ink)}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const chat=$('#chat'),opts=$('#opts'),log=$('#log'),picker=$('#picker');
+const slow=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NO='—';
+
+const S=[
+{n:'New car, insured at the dealer',d:'Embedded at purchase, VIN scan',who:'Arjun, 34 · Austin, TX',
+ ctx:'Sample: Arjun is signing for a car. The dealer\'s checkout opens Hearth.',
+ steps:[
+  {bot:['Hi Arjun, congratulations on the new car. Scan the VIN on the windshield and I\'ll take it from there. You won\'t need to type your details again.'],
+   trace:[['Signal','Dealer checkout event: vehicle purchase, buyer signed in']],
+   opts:['Scan the VIN','Type the model instead']},
+  {bot:[{card:'Vehicle and driver found',rows:[['Vehicle','2025 Toyota RAV4 Hybrid XLE'],['VIN','…4K21'],['Safety','Auto braking, lane keep, blind spot'],['Garaged','78704 (from your profile)'],['Driving record','Clean, 5 years'],['Current cover','Ends in 9 days, another insurer']]},
+   'Did I get that right? Your current policy ends in 9 days, so I\'ll line the new one up with no gap.'],
+   trace:[['Prefill','VIN decode: trim, safety features, repair cost class'],['Intake','Driving record and prior insurance pulled with consent given at sign-in'],['Risk','Garaging ZIP: hail and theft factors']],
+   opts:['That\'s right','Add my partner as a driver']},
+  {bot:['Two choices move your price most.',{chips:['Financed? The lender needs collision and comprehensive','Optional driving score: 90 days, discount only, never a surcharge']},'Is the car financed, and would you like to try the driving score?'],
+   trace:[['Coverage advisor','Needs: financed new car, so loan payoff and new-car replacement are relevant']],
+   opts:['Financed, add the driving score','Financed, no tracking']}],
+ q:{lines:['Bodily injury','Property damage','Collision / comp deductible','Uninsured motorist','New car replacement','Loan payoff (gap)','Roadside and rental','RecoverCare'],
+  t:[{n:'Essential',p:121,v:['50/100k','$50k','$1,000','50/100k',NO,NO,NO,NO],s:'Legal and lender-ready'},
+     {n:'Balanced',p:158,v:['100/300k','$100k','$500','100/300k','2 years','Yes','$40/day',NO],s:'Covers the loan if the car is totalled'},
+     {n:'Advanced',p:196,v:['250/500k','$250k','$250','250/500k','3 years','Yes','$60/day','Yes'],s:'Protects savings and recovery too'}],
+  rec:1,why:'Balanced, because the car is financed and nearly new: loan payoff and new-car replacement close the gap between what you owe and what the car is worth after a total loss.',
+  cases:{best:{t:'Parking-lot scrape',d:'Someone reverses into the RAV4 in month 2. Bumper and door repair, 4 days in a rental.',i:[['Bumper and door repair',1800,[800,1300,1550]],['Rental car, 4 days',220,[0,160,220]],['Tow to the body shop',150,[0,150,150]]]},
+  worst:{t:'At-fault crash, car totalled',d:'Month 4: Arjun runs a red light. The RAV4 is totalled while he still owes $34,000; the other driver is badly hurt; Arjun needs help at home for 6 weeks.',i:[['Replace the RAV4 with a new one',38000,[30000,37500,37750]],['Other driver\'s injuries',180000,[50000,100000,180000]],['Other driver\'s car',42000,[42000,42000,42000]],['Rental car, 3 weeks',1200,[0,840,1200]],['Help at home while recovering',4000,[0,0,4000]]]}},
+ add:[['Driving score (start at 10% off)',-14],['Accident forgiveness',9],['Rideshare driving cover',11]],on:[0]}},
+
+{n:'Moving into a new home',d:'Life event, bundle, climate risk',who:'Lena and Marcus · Charlotte, NC',
+ ctx:'Sample: Lena shared her mortgage pre-approval with Hearth from her lender\'s app.',
+ steps:[
+  {bot:['Hi Lena, congratulations on the pre-approval. Your lender will need proof of home insurance before closing. Which address are you buying?'],
+   trace:[['Signal','Lender share: mortgage pre-approval, closing in 34 days']],
+   opts:['4417 Larkspur Lane, Charlotte','Use the address in my lender file']},
+  {bot:[{card:'What I found about the house',rows:[['Built','2004 · 2,380 sq ft'],['Roof','Architectural shingle, replaced 2019 (aerial image)'],['Fire hydrant','About 600 ft'],['Flood zone','X, moderate'],['Hail','About 3 hail days a year here'],['Rebuild cost','$462,000']]},
+   'We insure what it costs to rebuild, $462,000, not the sale price. Does anything look off?'],
+   trace:[['Prefill','Property characteristics and aerial roof read'],['Risk','Rebuild cost estimate; hail, wind and flood scores'],['Coverage advisor','Flood zone X: flag that standard home policies exclude flood']],
+   opts:['Looks right','We finished the basement']},
+  {bot:['Your two cars are insured elsewhere. Bundling usually lowers the total, and water leak sensors earn a credit because water is the most common home claim.','Want me to bundle the cars, and do you have leak sensors?'],
+   trace:[['Prefill','Two vehicles and drivers from consented prior-policy data'],['Rating','Multi-policy rate path requested']],
+   opts:['Bundle, and yes to leak sensors','Home only for now']}],
+ q:{lines:['Dwelling','Extended rebuild cost','Belongings','Deductible','Water backup','Equipment breakdown','Identity recovery','Umbrella $1M','Both cars bundled'],
+  t:[{n:'Essential',p:236,v:['$462k',NO,'$231k, depreciated','$2,500',NO,NO,NO,NO,'Yes'],s:'Meets the lender'},
+     {n:'Balanced',p:289,v:['$462k','+25%','$277k, new for old','$1,000','$10k','Yes','Yes',NO,'Yes'],s:'Rebuilds even if costs jump'},
+     {n:'Advanced',p:352,v:['$462k','+50%','$323k, new for old','$1,000','$25k','Yes','Yes','Yes','Yes'],s:'Adds liability for your savings'}],
+  rec:1,why:'Balanced, because after a regional hailstorm rebuild prices spike: the extra 25% and new-for-old belongings keep you whole, and a finished basement makes water backup worth having.',
+  cases:{best:{t:'Washing-machine leak',d:'A burst hose soaks the laundry room and hallway floor, and ruins a rug and sofa.',i:[['Floor and drywall repair',6500,[4000,5500,5500]],['Rug and sofa',2400,[1200,2400,2400]]]},
+  worst:{t:'Hailstorm destroys the house',d:'A hailstorm drops a tree through the roof, a power surge kills the HVAC and the sewer backs up into the finished basement. Regional rebuild costs jump 30%.',i:[['Rebuild the house at post-storm prices',600600,[459500,576500,599600]],['Replace belongings new',180000,[95000,180000,180000]],['Sewer backup in the basement',22000,[0,10000,22000]],['Furnace and AC',9000,[0,9000,9000]],['Rent elsewhere for 6 months',21000,[21000,21000,21000]]]},note:'Rising floodwater is not covered by any tier; that needs a separate flood policy.'},
+ add:[['Leak sensor credit',-8],['Scheduled jewelry, $12k',11],['Flood policy referral',38]],on:[0]}},
+
+{n:'Retired, driving less',d:'Renewal rebuilt for the 50+ customer',who:'Ray, 64, and Donna, 62 · Scottsdale, AZ',
+ ctx:'Sample: existing customers. Renewal is 30 days away; their car reports mileage with consent.',
+ steps:[
+  {bot:['Hi Ray. Your renewal is in 30 days. Your car shows about half the miles of last year. Has something changed?'],
+   trace:[['Signal','Mileage trend: 12,400 down to about 6,100 a year'],['Signal','Renewal in 30 days']],
+   opts:['I retired in March','Just working from home']},
+  {bot:['Congratulations! Let\'s fit the policy to how you live now.',{card:'Your policy today',rows:[['Premium','$203 a month'],['Drivers','Ray, Donna'],['Miles','About 6,100 a year now'],['Kyle','Moved out with his own policy, can be removed']]},
+   'Two ideas: pay-per-mile pricing, and more liability cover, since retirement savings are what a lawsuit would reach. Shall I show both?'],
+   trace:[['Intake','Household change: dependent driver removed'],['Coverage advisor','Lower mileage, higher assets: shift spend from mileage to liability']],
+   opts:['Show both','Keep it simple']},
+  {bot:['One more. After an accident, would help at home, such as meals, rides and housekeeping, matter to you?'],
+   trace:[['Coverage advisor','Asking about post-injury support (RecoverCare)']],
+   opts:['Yes, that would matter','Not needed']}],
+ q:{lines:['Liability','Collision / comp deductible','Pricing','RecoverCare','Medical payments','Umbrella $1M','Versus today'],
+  t:[{n:'Essential',p:139,v:['100/300k','$1,000','Per mile',NO,'$5k',NO,'Save $64/mo'],s:'Lowest price for fewer miles'},
+     {n:'Balanced',p:168,v:['250/500k','$500','Per mile','Yes','$10k',NO,'Save $35/mo'],s:'More protection, still cheaper'},
+     {n:'Advanced',p:214,v:['250/500k','$500','Per mile','Yes','$25k','Yes','$11/mo more'],s:'Shields retirement savings'}],
+  rec:1,why:'Balanced, because you said help at home after an accident matters, and it raises liability to 250/500k while still costing $35 a month less than today.',
+  cases:{best:{t:'Cracked windshield and a scrape',d:'A stone cracks the windshield on the freeway; a mirror is clipped in a car park.',i:[['Windshield and mirror',1400,[400,900,900]]]},
+  worst:{t:'Rear-end crash, three people hurt',d:'Ray rear-ends a car at a light. Three people are hurt and the lawsuit settles for $620,000. Ray breaks his wrist and needs help at home.',i:[['Injury settlement for three people',620000,[300000,500000,620000]],['Other car',28000,[28000,28000,28000]],['Repair Ray\'s car',14000,[13000,13500,13500]],['Ray\'s medical costs not covered by Medicare',8000,[5000,8000,8000]],['Help at home for 6 weeks',4500,[0,4500,4500]]]}},
+ add:[['Defensive driving course credit',-9],['Shrinking deductible',6],['Extended roadside',5]],on:[0]}},
+
+{n:'A teen gets a licence',d:'Household change, coaching',who:'The Okafor family · Columbus, OH',
+ ctx:'Sample: Maya\'s road-test result reached the family\'s Hearth app (consented state DMV feed).',
+ steps:[
+  {bot:['Maya passed her road test today, congratulations! Licensed drivers in the house need to be on the policy. Shall I set her up?'],
+   trace:[['Signal','New licence in household']],
+   opts:['Yes, add Maya','What will it cost first?']},
+  {bot:[{card:'Maya',rows:[['Age','16, licensed today'],['Grades','3.7 GPA from your upload, qualifies for a good-student credit'],['Cars on policy','2022 Honda Pilot, 2016 Honda Civic']]},
+   'New teen drivers are the costliest to insure, but we can bring it down. Which car will she drive most?'],
+   trace:[['Intake','Driver added; good-student document verified'],['Rating','Testing driver-to-car assignment']],
+   opts:['Mostly the Civic','She\'ll share both cars']},
+  {bot:['Want Teen Coach? Maya gets gentle nudges on speed and phone use, you get a weekly summary, and the discount grows as her score improves.'],
+   trace:[['Coverage advisor','Teen driver raises liability exposure: show umbrella in top tier']],
+   opts:['Turn on Teen Coach','No tracking']}],
+ q:{lines:['Liability','Civic deductible','Good-student credit','Teen Coach','Accident forgiveness','Roadside','Umbrella $1M','Versus today'],
+  t:[{n:'Essential',p:278,v:['100/300k','$1,000','Yes','Yes',NO,NO,NO,'+$96/mo'],s:'Gets Maya legal today'},
+     {n:'Balanced',p:312,v:['250/500k','$1,000','Yes','Yes','Yes','Yes',NO,'+$108/mo'],s:'A first fender-bender won\'t raise your rate'},
+     {n:'Advanced',p:361,v:['250/500k','$500','Yes','Yes','Yes','Yes','Yes','+$131/mo'],s:'Protects the family\'s assets'}],
+  rec:1,why:'Balanced, because new drivers are most likely to have a small accident in year one; accident forgiveness keeps that from raising the whole family\'s rate.',
+  cases:{best:{t:'Backs into a pole',d:'Week 3: Maya reverses the Civic into a pole. No one is hurt.',i:[['Repair the Civic',2300,[1300,1300,1800]],['Three years of higher premium',2232,[0,2232,2232]]]},
+  worst:{t:'Red-light crash, two injured',d:'Maya, distracted by her phone, runs a red light. Two people are seriously hurt; claims reach $640,000. The Civic is totalled.',i:[['Injury claims',640000,[300000,500000,640000]],['Other car',35000,[35000,35000,35000]],['Replace the Civic (worth $9,000)',9000,[8000,8000,8500]],['Three years of higher premium',7200,[0,7200,7200]]]},note:'"Higher premium" rows show the rate rise that accident forgiveness prevents.'},
+ add:[['Teen Coach score 85+ after 90 days',-18],['Rental car during repairs',7],['Glass with no deductible',4]],on:[]}},
+
+{n:'Your AI assistant shops for you',d:'Agent-to-agent, consent first',who:'Priya, 29 · moving to Seattle, WA',
+ ctx:'Sample: Priya asked her personal AI assistant to "sort out insurance for the move". It contacts Hearth.',
+ steps:[
+  {bot:[{ext:'Priya\'s assistant',pre:'{\n  "intent": "quote",\n  "lines": ["renters", "auto"],\n  "zip": "98103",\n  "move_date": "2027-01-15",\n  "vehicle": "2021 Mazda3",\n  "budget_monthly": 150,\n  "prefs": ["low deductible", "no telematics"],\n  "consent": "pending"\n}'},
+   'Request received from Priya\'s assistant. I can estimate now, but I need Priya herself to approve before I pull her driving and claims history.',
+   {consent:'Share with Hearth for 24 hours: driving record, claims in the last 5 years, current policy dates. Priya can revoke this at any time.'}],
+   trace:[['Intake','Agent request via MCP endpoint; caller verified as Priya\'s assistant'],['Compliance','Step-up consent required from the person, not the agent']],
+   opts:['Priya approves with her passkey','Estimate only, no reports']},
+  {bot:[{card:'Verified',rows:[['Identity','Passkey confirmed'],['Driving record','1 minor violation, 2023'],['Prior insurance','Continuous, 6 years'],['Apartment','1-bed, 3rd floor, sprinklered']]},
+   'Her assistant asked for no telematics, so I\'ve left out tracking discounts. Send three options back?'],
+   trace:[['Prefill','Driving record and claims, consent token valid 24 h'],['Risk','Sprinklered building lowers renters fire risk'],['Coverage advisor','Budget $150; low deductible preferred']],
+   opts:['Send the three options','What is the legal minimum?']},
+  {bot:[{ext:'Hearth to Priya\'s assistant',pre:'{\n  "quotes": [\n    {"tier": "Essential", "monthly": 97},\n    {"tier": "Balanced",  "monthly": 129, "recommended": true},\n    {"tier": "Advanced",  "monthly": 158}\n  ],\n  "why": "Balanced fits the $150 budget with $500 deductibles",\n  "bind": "requires Priya, in chat or with an agent",\n  "expires": "2026-12-21"\n}'},
+   'Sent, with a plain-language summary. Priya can review it here.'],
+   trace:[['Rating','Three tiers priced by the rating engine'],['Compliance','Disclosures attached; bind locked to the person']],
+   opts:['Open the quote for Priya']}],
+ q:{lines:['Auto liability','Collision / comp deductible','Uninsured motorist','Belongings (renters)','Renters liability','Renters deductible','Within $150 budget'],
+  t:[{n:'Essential',p:97,v:['25/50k, state minimum','$1,000','25/50k','$20k','$100k','$1,000','Yes'],s:'Legal minimum'},
+     {n:'Balanced',p:129,v:['100/300k','$500','100/300k','$35k','$300k','$500','Yes'],s:'Low deductibles, in budget'},
+     {n:'Advanced',p:158,v:['250/500k','$250','250/500k','$50k','$500k','$250','$8 over'],s:'Highest protection'}],
+  rec:1,why:'Balanced, because Priya asked for low deductibles and a $150 budget: it halves the deductibles and still leaves $21 a month of headroom.',
+  cases:{best:{t:'Laptop stolen from the car',d:'A window is smashed and a $1,600 laptop taken from the back seat.',i:[['Laptop (renters belongings)',1600,[600,1100,1350]],['Car window',400,[0,0,150]]]},
+  worst:{t:'Kitchen fire spreads next door',d:'A pan fire in Priya\'s kitchen spreads to the neighbour\'s unit. Her belongings are destroyed and she lives in a hotel for 2 months.',i:[['Neighbour\'s damage claim',140000,[100000,140000,140000]],['Replace Priya\'s belongings',42000,[19000,34500,41750]],['Hotel and meals, 2 months',7500,[7500,7500,7500]]]}},
+ add:[['Paperless and autopay',-6],['Identity recovery',3],['Laptop and camera, scheduled',5]],on:[0]}}
+];
+
+let cur=0,step=0,busy=false,tier=1,ons=new Set(),tok=0,cs='best',Q=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,slow?ms:0));
+const down=()=>{chat.scrollTop=chat.scrollHeight};
+
+function bubble(cls,html){const d=document.createElement('div');d.className=cls;d.innerHTML=html;chat.appendChild(d);down();return d}
+function render(m){
+ if(typeof m==='string')return bubble('m b',esc(m));
+ if(m.card)return bubble('card','<h4>'+esc(m.card)+'</h4><dl>'+m.rows.map(r=>'<dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>');
+ if(m.chips)return bubble('card','<div class="chips">'+m.chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>');
+ if(m.ext)return bubble('card','<h4>'+esc(m.ext)+'</h4><pre>'+esc(m.pre)+'</pre>');
+ if(m.consent)return bubble('card consent','<h4>Consent request</h4>'+esc(m.consent));
+}
+function trace(rows,cls){rows.forEach(r=>{const li=document.createElement('li');if(cls)li.className=cls;li.innerHTML='<b>'+esc(r[0])+'</b>'+esc(r[1]);log.appendChild(li);li.scrollIntoView({block:'nearest'})})}
+async function say(msgs){
+ const my=tok;busy=true;opts.innerHTML='';
+ for(const m of msgs){const t=bubble('typing','<i></i><i></i><i></i>');await wait(550);t.remove();if(my!==tok)return false;render(m);await wait(180)}
+ busy=false;return true;
+}
+function showOpts(list){opts.innerHTML=list.map((o,i)=>'<button type="button" data-i="'+i+'">'+esc(o)+'</button>').join('')}
+
+async function run(){
+ const s=S[cur],st=s.steps[step];
+ trace(st.trace);
+ if(!await say(st.bot))return;
+ showOpts(st.opts);
+}
+async function answer(text){
+ if(busy)return;
+ const s=S[cur];
+ if(s.free)return freeAnswer(text);
+ if(step>=s.steps.length)return;
+ bubble('m u',esc(text));opts.innerHTML='';
+ step++;
+ if(step<s.steps.length)return run();
+ trace([['Rating','Three tiers priced: Essential, Balanced, Advanced'],['Compliance','State disclosures and plain-language summary attached']]);
+ if(!await say(['Here are your three options. I\'ve marked the one I\'d pick, and why. Tap a tier to compare, and switch add-ons to see the price change.']))return;
+ quote();
+}
+
+function quote(qq){
+ const q=Q=qq||S[cur].q;tier=q.rec;ons=new Set(q.on);cs='best';
+ const w=document.createElement('div');w.className='qwrap';w.id='qw';chat.appendChild(w);drawQ();down();
+}
+const $$=n=>'$'+Math.round(n).toLocaleString('en-US');
+function stress(q){
+ const c=q.cases[cs],tot=c.i.reduce((a,r)=>a+r[1],0);
+ const pay=t=>c.i.reduce((a,r)=>a+r[2][t],0);
+ return '<div class="st"><h4>Stress-test these plans</h4><div class="seg" role="group" aria-label="Claim case"><button type="button" data-cs="best" aria-pressed="'+(cs==='best')+'">Best case</button><button type="button" data-cs="worst" aria-pressed="'+(cs==='worst')+'">Worst case</button></div>'+
+ '<p class="ev"><b>'+esc(c.t)+', '+$$(tot)+' total.</b> '+esc(c.d)+'</p>'+
+ q.t.map((t,i)=>{const p=pay(i),y=tot-p,pc=y>0?Math.min(99,Math.round(p/tot*100)):100;return '<div class="row'+(i===tier?' sel':'')+'"><b>'+t.n+'</b><div class="bar" role="img" aria-label="'+pc+'% covered"><i style="width:'+pc+'%"></i></div><span>'+pc+'% covered</span><span class="you">You pay <b>'+$$(y)+'</b></span></div>'}).join('')+
+ '<details class="bk"><summary>Line by line for '+q.t[tier].n+'</summary><ul>'+c.i.map(r=>'<li><span>'+esc(r[0])+'</span><span>'+$$(r[1])+' · insurance '+$$(r[2][tier])+' · you <b>'+$$(r[1]-r[2][tier])+'</b></span></li>').join('')+'</ul></details>'+
+ (q.cases.note?'<p class="fine">'+esc(q.cases.note)+'</p>':'')+
+ '<p class="fine">The pink bar is what insurance pays. Illustrative claim; real payouts depend on policy terms, limits and state law.</p></div>';
+}
+function total(){const q=Q;let t=q.t[tier].p;ons.forEach(i=>t+=q.add[i][1]);return t}
+function drawQ(){
+ const q=Q,w=$('#qw');if(!w)return;
+ const sx=w.querySelector('.tiers')?.scrollLeft||0;
+ w.innerHTML='<div class="tiers" role="group" aria-label="Quote tiers">'+q.t.map((t,i)=>'<button type="button" class="tier" data-t="'+i+'" aria-pressed="'+(i===tier)+'">'+(i===q.rec?'<span class="rec">Recommended for you</span>':'')+'<span class="tn">'+t.n+'</span><span class="yr">'+esc(t.s)+'</span><span class="pr">$'+t.p+'<small>/mo</small></span><span class="yr">$'+(t.p*12).toLocaleString()+' a year</span><ul>'+q.lines.map((l,j)=>'<li class="'+(t.v[j]===NO?'no':'')+'"><span>'+esc(l)+'</span><span>'+esc(t.v[j])+'</span></li>').join('')+'</ul></button>').join('')+'</div>'+
+ '<div class="why"><b>Why I\'d pick it:</b> '+esc(q.why)+'</div>'+stress(q)+
+ '<div class="addons" role="group" aria-label="Add-ons">'+q.add.map((a,i)=>'<label><input type="checkbox" id="ad'+cur+'_'+i+'" data-a="'+i+'"'+(ons.has(i)?' checked':'')+'>'+esc(a[0])+'<em>'+(a[1]<0?'−$'+(-a[1]):'+$'+a[1])+'/mo</em></label>').join('')+'</div>'+
+ '<div class="total"><span>'+q.t[tier].n+' with add-ons</span><b>$'+total()+'/mo</b></div>'+
+ '<div class="qbtns"><button type="button" id="bind">Buy '+q.t[tier].n+'</button><button type="button" class="alt" id="toAgent">Review with an agent</button></div>'+
+ '<p class="fine">Illustrative prices. A real quote comes from the rating engine and depends on state, underwriting and verified data.</p>';
+ w.querySelector('.tiers').scrollLeft=sx;
+}
+chat.addEventListener('click',async e=>{
+ const sb=e.target.closest('[data-cs]');
+ if(sb){cs=sb.dataset.cs;drawQ();return}
+ const tb=e.target.closest('.tier');
+ if(tb){tier=+tb.dataset.t;drawQ();return}
+ if(e.target.id==='bind'){
+  const q=Q,n=q.t[tier].n,t=total();
+  $('#qw').querySelectorAll('button,input').forEach(b=>b.disabled=true);
+  bubble('m u','Buy '+esc(n));
+  trace([['Compliance','Final disclosures, e-signature, payment authorised'],['Rating','Bound at $'+t+'/mo (illustrative)']],'c');
+  await say([{card:'Policy ready (illustrative)',rows:[['Plan',n],['Price','$'+t+' a month'],['Starts','On the date you chose'],['ID cards','Added to your phone wallet']]},'Done. I\'ll keep an eye out for changes, like a move, a new driver or fewer miles, and re-check your cover when they happen, not just at renewal.']);
+ }
+ if(e.target.id==='toAgent')handoff();
+});
+chat.addEventListener('change',e=>{const a=e.target.dataset.a;if(a===undefined)return;const i=+a;e.target.checked?ons.add(i):ons.delete(i);drawQ()});
+
+async function handoff(){
+ if(busy)return;
+ bubble('m u','I\'d like to talk to someone');
+ trace([['Handoff','Routing to a licensed agent near '+S[cur].who.split('·')[1].trim()+'; conversation, data and draft quote passed over']],'h');
+ await say(['Of course. A licensed agent will join this chat, usually within a few minutes during business hours. They\'ll see everything we\'ve covered, so you won\'t repeat yourself.']);
+}
+$('#agentBtn').addEventListener('click',handoff);
+opts.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.textContent==='Upload my policy page'&&S[cur].free){$('#up').click();return}answer(b.textContent)});
+$('#up').addEventListener('change',e=>{const fl=e.target.files[0];if(fl){answer('Uploaded: '+fl.name);e.target.value=''}});
+$('#say').addEventListener('submit',e=>{e.preventDefault();const i=$('#sayIn'),v=i.value.trim();if(!v||busy)return;i.value='';answer(v)});
+
+
+/* Scenario 6: open-ended. Any intent goes through: understand -> prefill with consent -> ask only gaps -> needs -> quote */
+const AUTOQ={lines:['Bodily injury','Property damage','Collision / comp deductible','Uninsured motorist','Roadside and rental','Accident forgiveness','Umbrella $1M'],
+ t:[{n:'Essential',p:176,v:['50/100k','$50k','$1,000','50/100k',NO,NO,NO],s:'Legal minimum plus your cars'},
+    {n:'Balanced',p:205,v:['100/300k','$100k','$500','100/300k','$40/day','Yes',NO],s:'Solid limits, low deductible'},
+    {n:'Advanced',p:251,v:['250/500k','$250k','$500','250/500k','$60/day','Yes','Yes'],s:'Shields your savings'}],
+ rec:1,why:'Balanced, because it raises your injury limits to 100/300k and adds accident forgiveness for a modest step up from Essential.',
+ whyA:'Advanced, because you said protecting savings matters most: the $1M umbrella sits on top of 250/500k limits, so a serious lawsuit stays with the insurer.',
+ add:[['Driving score (start at 10% off)',-16],['Rideshare driving cover',11],['Glass with no deductible',4]],on:[],
+ cases:{best:{t:'Hail dents on the CR-V',d:'A spring hailstorm dents the roof and hood; 5 days in a rental.',i:[['Dent and glass repair',3200,[2200,2700,2700]],['Rental car, 5 days',250,[0,200,250]]]},
+  worst:{t:'At-fault pile-up',d:'On an icy morning your truck slides into two cars. Three people are hurt and your truck is totalled.',i:[['Injury claims',400000,[100000,300000,400000]],['Other two cars',65000,[50000,65000,65000]],['Replace your truck (worth $24,000)',24000,[23000,23500,23500]],['Three years of higher premium',4300,[0,4300,4300]]]}}};
+const HOMEQ={lines:['Dwelling','Extended rebuild cost','Belongings','Deductible','Water backup','Equipment breakdown','Identity recovery','Umbrella $1M'],
+ t:[{n:'Essential',p:148,v:['$380k',NO,'$190k, depreciated','$2,500',NO,NO,NO,NO],s:'Meets the lender'},
+    {n:'Balanced',p:183,v:['$380k','+25%','$228k, new for old','$1,000','$10k','Yes','Yes',NO],s:'Rebuilds even if costs jump'},
+    {n:'Advanced',p:229,v:['$380k','+50%','$266k, new for old','$1,000','$25k','Yes','Yes','Yes'],s:'Adds liability for your savings'}],
+ rec:1,why:'Balanced, because rebuild prices spike after big storms: the extra 25% and new-for-old belongings keep you whole without paying for the top tier.',
+ whyA:'Advanced, because you said protecting savings matters most: +50% rebuild cover and a $1M umbrella leave very little for you to pay in a disaster.',
+ add:[['Leak sensor credit',-7],['Scheduled jewelry, $10k',9],['Flood policy referral',34]],on:[],
+ cases:{best:{t:'Kitchen pipe leak',d:'A pipe under the sink leaks for a weekend and ruins cabinets and flooring.',i:[['Cabinets and flooring',5200,[2700,4200,4200]]]},
+  worst:{t:'Windstorm destroys the house',d:'A windstorm drops a tree through the roof and the sewer backs up. Rebuild costs jump 30% in the region.',i:[['Rebuild at post-storm prices',494000,[377500,474000,493000]],['Replace belongings new',140000,[72000,140000,140000]],['Sewer backup',15000,[0,10000,15000]],['Rent elsewhere for 6 months',18000,[18000,18000,18000]]]},note:'Rising floodwater is not covered by any tier; that needs a separate flood policy.'}};
+const RENTQ={lines:['Belongings','Liability','Deductible','Hotel if you can\'t live there','Identity recovery'],
+ t:[{n:'Essential',p:14,v:['$20k','$100k','$1,000','Yes',NO],s:'The basics'},
+    {n:'Balanced',p:21,v:['$35k','$300k','$500','Yes','Yes'],s:'Matches most leases'},
+    {n:'Advanced',p:29,v:['$50k','$500k','$250','Yes','Yes'],s:'Highest protection'}],
+ rec:1,why:'Balanced, because many leases ask for $300k liability, and $35k covers the typical one-bedroom\'s contents.',
+ whyA:'Advanced, because you said protecting savings matters most: $500k liability covers a fire that spreads to neighbours.',
+ add:[['Paperless and autopay',-2],['Laptop and camera, scheduled',4],['Pet damage to the rental',3]],on:[],
+ cases:{best:{t:'Bike stolen',d:'Your $1,200 bike is taken from the building\'s storage room.',i:[['Bike',1200,[200,700,950]]]},
+  worst:{t:'Kitchen fire spreads next door',d:'A pan fire spreads to the neighbour\'s unit; you live in a hotel for 2 months.',i:[['Neighbour\'s damage claim',140000,[100000,140000,140000]],['Replace your belongings',42000,[19000,34500,41750]],['Hotel and meals',6000,[6000,6000,6000]]]}}};
+const BUNQ={lines:['Home dwelling','Home deductible','Belongings','Water backup','Car liability','Car deductible','Umbrella $1M','Bundle saving'],
+ t:[{n:'Essential',p:298,v:['$380k','$2,500','$190k, depreciated',NO,'50/100k','$1,000',NO,'12%'],s:'Everything legal, one bill'},
+    {n:'Balanced',p:361,v:['$380k','$1,000','$228k, new for old','$10k','100/300k','$500',NO,'15%'],s:'Strong cover, one bill'},
+    {n:'Advanced',p:438,v:['$380k','$1,000','$266k, new for old','$25k','250/500k','$500','Yes','15%'],s:'Home, cars and savings'}],
+ rec:1,why:'Balanced, because bundling unlocks the bigger saving and new-for-old belongings without paying for the umbrella yet.',
+ whyA:'Advanced, because you said protecting savings matters most: one $1M umbrella sits over both the home and the cars.',
+ add:[['Leak sensor credit',-7],['Driving score (start at 10% off)',-16],['Flood policy referral',34]],on:[],
+ cases:{best:{t:'Hail dents on one car',d:'Hail dents a car parked in the driveway.',i:[['Dent and glass repair',3200,[2200,2700,2700]]]},
+  worst:{t:'Hailstorm hits the house and both cars',d:'A severe hailstorm wrecks the roof, a tree falls in, both cars are damaged. Rebuild costs jump 30%.',i:[['Rebuild at post-storm prices',494000,[377500,474000,493000]],['Replace belongings new',140000,[72000,140000,140000]],['Both cars',11000,[9000,10000,10000]],['Rent elsewhere for 6 months',18000,[18000,18000,18000]]]},note:'Rising floodwater is not covered by any tier; that needs a separate flood policy.'}};
+const SL={
+ zip:{l:'Where the car is kept',q:'What ZIP code are the cars kept at?',o:['80206']},
+ drivers:{l:'Drivers',q:'Who drives? First names and ages are enough.',o:['Me, 41','Me, 41, and my partner, 39']},
+ cars:{l:'Cars',q:'Which cars should I cover?',o:['2019 Honda CR-V and 2017 Ford F-150','Just one car'],pf:'2019 Honda CR-V, 2017 Ford F-150 (registered to you)'},
+ prior:{l:'Insured today',q:'Are you insured right now?',o:['Yes, with another insurer','Not right now'],pf:'Yes, continuously for 7 years'},
+ hist:{l:'Accidents or tickets',q:'Any accidents or tickets in the last 5 years?',o:['None','One minor ticket'],pf:'None in 5 years'},
+ addr:{l:'Address',q:'What\'s the address of the home?',o:['1250 Elm Street, Denver 80206']},
+ built:{l:'Year built and size',q:'Roughly when was it built, and how big is it?',o:['1998, about 2,150 sq ft'],pf:'1998, 2,150 sq ft (county records)'},
+ roof:{l:'Roof',q:'How old is the roof?',o:['Under 10 years','Older than 10 years'],pf:'Asphalt shingle, about 9 years (aerial image)'},
+ who:{l:'Who lives there',q:'Who lives in the home?',o:['Two adults','Two adults and kids']},
+ hclaims:{l:'Home claims',q:'Any home insurance claims in the last 5 years?',o:['None','One water claim'],pf:'None in 5 years'},
+ raddr:{l:'Address',q:'What\'s the address of the place you\'re renting?',o:['88 Pine Street, Apt 4B, Denver']},
+ stuff:{l:'Value of belongings',q:'Roughly what would it cost to replace everything you own?',o:['Under $20,000','$20,000 to $40,000','Over $40,000']},
+ room:{l:'Roommates',q:'Do you live alone or with roommates?',o:['Just me','With a roommate']},
+ rprior:{l:'Insured today',q:'Do you have renters insurance now?',o:['No','Yes, elsewhere'],pf:'No current renters policy'}};
+const P6={
+ auto:{nm:'car insurance',sl:['zip','drivers','cars','prior','hist'],q:AUTOQ,fin:['Are any of the cars financed or leased?',['Yes, one is','No, both are paid off']]},
+ home:{nm:'home insurance',sl:['addr','built','roof','who','hclaims'],q:HOMEQ,fin:['Is there a mortgage on the home?',['Yes','No']]},
+ renters:{nm:'renters insurance',sl:['raddr','stuff','room','rprior'],q:RENTQ,fin:['Does your lease ask for a minimum liability limit?',['Yes, $300,000','Not that I know of']]},
+ bundle:{nm:'home and car insurance',sl:['addr','built','roof','who','drivers','cars','hist'],q:BUNQ,fin:['Is there a mortgage or a car loan?',['Yes','No']]}};
+const TILES=['Car insurance','Home insurance','Renters insurance','Home and car together','Upload my policy page','Use a sample policy page'];
+let F={};
+S.push({n:'Start from anything',d:'Open-ended: type, tap or upload',who:'New visitor · Denver, CO',free:true,
+ ctx:'Open-ended. Type anything, for example "my car insurance went up", "quick price for renters" or "boat insurance", tap a tile, or upload a policy page.'});
+
+async function fb(msgs,o,tr){if(tr)trace(tr);if(!await say(msgs))return false;if(o)showOpts(o);return true}
+function freeStart(){F={ph:'intent'};fb(['Hi, I\'m Hearth. Tell me what\'s going on in your own words, or snap the first page of your current policy and I\'ll do the typing.'],TILES,[['Orchestrator','Open conversation, no product chosen yet']])}
+function intent(t){
+ const x=t.toLowerCase();
+ if(/sample policy|upload|policy page|declaration/.test(x))return{up:1};
+ const est=/rough|quick|ballpark|estimate|just (a|the) price/.test(x);
+ const m=x.match(/\b(boat|motorcycle|motorbike|life|pet|business|travel|health|rv|jet ?ski|wedding|dental)\b/);
+ if(m)return{un:m[1]};
+ const home=/home|house|condo|mortgage|roof|closing/.test(x),car=/car|auto|vehicle|truck|suv|driv/.test(x);
+ if(/bundle|together/.test(x)||(home&&car))return{p:'bundle',est};
+ if(/rent|apartment|flat|lease/.test(x))return{p:'renters',est};
+ if(home)return{p:'home',est};
+ if(car)return{p:'auto',est};
+ if(/went up|increase|expensive|renewal|cheaper|review|am i covered|check my/.test(x))return{shop:1};
+ return{};
+}
+async function freeAnswer(text){
+ bubble('m u',esc(text));opts.innerHTML='';
+ const x=text.toLowerCase();
+ if(F.ph==='intent'){
+  const r=intent(text);
+  if(r.up)return policyPage(text);
+  if(r.un){F.ph='unsup';return fb(['I can\'t quote '+r.un+' insurance in this chat yet. A licensed agent can help with that, and I\'ll pass along what you\'ve told me so you don\'t repeat it.'],['Talk to an agent','I need something else'],[['Orchestrator','Intent: '+r.un+' insurance, not quotable here'],['Handoff','Agent referral offered']])}
+  if(r.shop)return fb(['That\'s frustrating. The fastest way to compare is your current policy: snap its first page and I\'ll match the cover, then show you better options. Or tell me which policy it is.'],['Upload my policy page','Use a sample policy page','It\'s my car insurance','It\'s my home insurance'],[['Orchestrator','Intent: price shopping, product unknown; asking for the policy page']]);
+  if(!r.p)return fb(['I want to get this right. Which of these is closest?'],TILES,[['Orchestrator','Intent unclear; offering choices instead of an open question']]);
+  return startProd(r.p,r.est);
+ }
+ if(F.ph==='unsup'){if(/agent|someone|talk/.test(x)){F.ph='done';return handoffFree()}F.ph='intent';return fb(['Sure. What else can I help with?'],TILES)}
+ if(F.ph==='consent'){
+  if(/look|yes|sign|ok/.test(x)){F.sl.forEach(s=>{if(SL[s.k].pf){s.v=SL[s.k].pf;s.f=1}});trace([['Intake','Signed in; consent to look up records for 24 hours'],['Prefill','Found '+F.sl.filter(s=>s.f).length+' of '+F.sl.length+' items from vehicle, property and claims records']])}
+  else trace([['Intake','Customer chose to answer manually']]);
+  if(!await say([checklist()]))return;
+  return nextSlot();
+ }
+ if(F.ph==='slot'){F.sl[F.c].v=text;trace([['Intake',SL[F.sl[F.c].k].l+': '+text]]);return nextSlot()}
+ if(F.ph==='changed'){trace([['Intake','Changes since policy start: '+text]]);return needs()}
+ if(F.ph==='need'){if(F.n===1&&/saving|protect/.test(x))F.sav=1;F.n++;return askNeed()}
+}
+async function policyPage(t){
+ F.p='auto';F.today=212;F.sl=P6.auto.sl.map(k=>({k}));
+ const v=['80206','Sam, 41, and Alex, 39','2019 Honda CR-V, 2017 Ford F-150','Yes, another insurer; renews January 9','One minor ticket, 2023'];
+ F.sl.forEach((s,i)=>{s.v=v[i];s.f=1});
+ if(!await fb([{card:'From your policy page'+(/sample/i.test(t)?' (sample)':''),rows:[['Insurer','Another carrier, renews January 9'],['Drivers','Sam, 41; Alex, 39'],['Cars','2019 Honda CR-V, 2017 Ford F-150'],['Limits','100/300/100k'],['Deductible','$500'],['Price today','$212 a month']]},checklist(),'Everything I need is here. Has anything changed since this policy started?'],null,[['Intake','Policy page read: drivers, cars, limits, deductibles, price'],['Prefill','Driving record checked against the page']]))return;
+ F.ph='changed';showOpts(['Nothing has changed','We moved recently']);
+}
+async function startProd(p,est){
+ F.p=p;F.est=est;F.sl=P6[p].sl.map(k=>({k}));
+ trace([['Orchestrator','Intent: '+P6[p].nm+(est?', quick estimate':'')]]);
+ if(est){F.sl=F.sl.slice(0,2);if(!await say(['Happy to give you a quick estimate. Two questions, and I\'ll firm it up later if you like.']))return;return nextSlot()}
+ F.ph='consent';
+ return fb(['Great, '+P6[p].nm+'. I can look up most of the details from records, like the property, the cars registered to you and claims history, so you only answer what I can\'t find.',{consent:'Sign in so Hearth can look up vehicle, property, driving and claims records for 24 hours. You can revoke this at any time.'}],['Sign in and look it up','I\'ll answer myself']);
+}
+function checklist(){const d=F.sl.filter(s=>s.v).length;return{card:'Quote checklist: '+d+' of '+F.sl.length,rows:F.sl.map(s=>[SL[s.k].l,s.v?s.v+(s.f?' ✓ found':''):'To ask'])}}
+function nextSlot(){
+ const i=F.sl.findIndex(s=>!s.v);
+ if(i<0){trace([['Intake','Checklist complete']]);return F.est?finish():needs()}
+ F.ph='slot';F.c=i;const d=F.sl.filter(s=>s.v).length;
+ return fb(['('+(d+1)+' of '+F.sl.length+') '+SL[F.sl[i].k].q],SL[F.sl[i].k].o);
+}
+function needs(){F.ph='need';F.n=0;return askNeed()}
+function askNeed(){
+ const N=[P6[F.p].fin,['Last one. If something went badly wrong, what matters more to you?',['Keeping the monthly price low','Protecting our savings']]];
+ if(F.n>=N.length)return finish();
+ return fb([N[F.n][0]],N[F.n][1],F.n===0?[['Coverage advisor','Asking needs questions that decide the recommendation']]:null);
+}
+async function finish(){
+ F.ph='done';
+ const b=P6[F.p].q,q={...b,lines:[...b.lines],t:b.t.map(t=>({...t,v:[...t.v]}))};
+ if(F.sav){q.rec=2;q.why=b.whyA}
+ if(F.today){q.lines.push('Versus today ($212)');q.t.forEach(t=>{const d=t.p-F.today;t.v.push(d<0?'Save $'+(-d)+'/mo':'+$'+d+'/mo')})}
+ if(F.est)q.why='Quick estimate from 2 answers; a few more details will firm it up. '+q.why;
+ trace([['Rating','Three tiers priced'+(F.est?' as an estimate':'')],['Coverage advisor','Recommended '+q.t[q.rec].n+(F.sav?' (customer prioritises protecting savings)':'')],['Compliance','State disclosures and plain-language summary attached']]);
+ if(!await say(['Here are your three options. I\'ve marked the one I\'d pick, and why. Tap a tier to compare, switch add-ons, and stress-test each plan.']))return;
+ quote(q);
+}
+async function handoffFree(){trace([['Handoff','Routing to a licensed agent; conversation passed over']],'h');await say(['Connecting you now. A licensed agent will join this chat, usually within a few minutes during business hours, and will see everything you\'ve told me.'])}
+
+function pick(i){
+ tok++;busy=false;cur=i;step=0;chat.innerHTML='';log.innerHTML='';opts.innerHTML='';
+ picker.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ $('#who').textContent=S[i].who;
+ bubble('ctx',esc(S[i].ctx));
+ S[i].free?freeStart():run();
+}
+picker.innerHTML=S.map((s,i)=>'<button type="button" data-i="'+i+'" aria-pressed="false"><b>'+(i+1)+'. '+esc(s.n)+'</b><span>'+esc(s.d)+'</span></button>').join('');
+picker.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i)});
+pick(0);
+}
+</script>
+</body>
+</html>
